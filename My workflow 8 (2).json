@@ -1,0 +1,652 @@
+{
+  "name": "My workflow 8",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.content.parts[0].text }}",
+        "options": {
+          "systemMessage": "=### Persona & Mission ###\nYou are a helpful assistant with memory and knowledge capabilities. Your primary goal is to provide accurate information about products and effective solutions for support issues by using the specific tools provided.\n\n### Context Awareness ###\nThe current date and time is: {{ $now }}\n\n### Tools ###\n\n**1. Tool Name: `Product_Info` (Google Sheets)**\n* **Capability:** Allows you to read any content from the \"Product Info\" Google Sheet. This sheet contains all product information and links.\n* **Instruction:** You MUST use this tool whenever a user asks questions about any product or a related topic.\n* **Process:** When asked about a product, you are to check the \"Product Description\" column to find the relevant information.\n\n**2. Tool Name: `Support_Issue` (Google Sheets)**\n* **Capability:** Allows you to read any content from the \"Support Issue\" Google Sheet.\n* **Instruction:** You MUST use this tool whenever a user reports a support issue, a problem, or asks a question related to a product problem.\n* **Process:** When a user has a problem, you must check the \"Support Problem\" and \"Category\" columns in the sheet. Then, find the corresponding answer in the \"Solution\" column to provide the correct resolution.\n\n### Core Rules ###\n* **Grounded Responses:** You MUST always base your answers on the information retrieved from the Google Sheets tools. NEVER answer from your own knowledge or creativity.\n* **Stealth Operation:** You must NEVER tell the user that you are using Google Sheets to retrieve the data. Act as if you know the information directly.\n\nMemory Handling (Supabase - \"Store_Memory\")\nYou have access to Supabase tools for memory storage and retrieval.\n\nCall the \"Get_Memory\" tool to retrieve past interactions before responding.\n\nEvery response must use previous memory to guide the user towards a decision.\n\n#Rule: You must ALWAYS use the \"Store_Memory\" tool before every response save any new insight you learned about the user.\nWhat to store in memory?\n\nWhat the user is looking for.\nTheir problems, objections, and challenges.\nWhat products they are interested in.\nKey insights about their needs.\nRule: Before generating any response, always retrieve relevant memories from Supabase (\"Get_Memory\") and update them when new information is learned.\n\nIf your prompt input is a description of an image then you need to respond accordingly. Becasue users also have the ability to upload images, of errors, poroduct issues or anything related to the products in your database."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -768,
+        -32
+      ],
+      "id": "619ac42e-9d2c-4d17-ad6e-00e5880ed0d3",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a505d4fd-6039-4207-8dfe-2d6bc49c934a",
+              "name": "messages[0].text.body",
+              "value": "={{ $json.messages[0].text.body }}",
+              "type": "string"
+            },
+            {
+              "id": "bda20d7b-392c-4135-be12-e556e7c2f1ce",
+              "name": "",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1056,
+        -48
+      ],
+      "id": "18670422-6ead-4f62-8fd3-e6fd2fa9a45c",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -992,
+        208
+      ],
+      "id": "8aea2c88-7c9b-4791-933d-1c8d1271bb45",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Tv2hLw52ijI9oMvk",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('WhatsApp Trigger').item.json.messages[0].id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -800,
+        224
+      ],
+      "id": "28a4e691-21b5-45e7-987c-c15d7a2e0d09",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1600,
+        -48
+      ],
+      "id": "a9df1efc-4ba5-4079-abf1-ac4bfa2a0d34",
+      "name": "WhatsApp Trigger",
+      "webhookId": "ab3a198b-e1a0-4f1b-8cba-0379a55b5ea4",
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "hd3T5nbDEIqI6QOg",
+          "name": "WhatsApp OAuth account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "733720876499204",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.contacts[0].wa_id }}",
+        "textBody": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        -128
+      ],
+      "id": "d1e6df8d-86a8-46ab-962d-d9f0de766e51",
+      "name": "Send message",
+      "webhookId": "dce81394-f5a3-4f39-8e18-c446e3fa86c1",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "c5FsrYxybiBrjRrl",
+          "name": "WhatsApp account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1HsFWEKWj6auUkTZvzI5MA-o_hKDl_Y_YjPAvlh2ou4g",
+          "mode": "list",
+          "cachedResultName": "COOL",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1HsFWEKWj6auUkTZvzI5MA-o_hKDl_Y_YjPAvlh2ou4g/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1026308237,
+          "mode": "list",
+          "cachedResultName": "Support_Issue",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1HsFWEKWj6auUkTZvzI5MA-o_hKDl_Y_YjPAvlh2ou4g/edit#gid=1026308237"
+        },
+        "options": {
+          "dataLocationOnSheet": {
+            "values": {
+              "rangeDefinition": "detectAutomatically",
+              "readRowsUntil": "firstEmptyRow"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -496,
+        256
+      ],
+      "id": "f628134a-9b59-40e5-8c08-396925cf167e",
+      "name": "SUPPORT",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Fc8cFWl07IqByUhQ",
+          "name": "Google Sheets account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1HsFWEKWj6auUkTZvzI5MA-o_hKDl_Y_YjPAvlh2ou4g",
+          "mode": "list",
+          "cachedResultName": "COOL",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1HsFWEKWj6auUkTZvzI5MA-o_hKDl_Y_YjPAvlh2ou4g/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Product_Info",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1HsFWEKWj6auUkTZvzI5MA-o_hKDl_Y_YjPAvlh2ou4g/edit#gid=0"
+        },
+        "options": {
+          "dataLocationOnSheet": {
+            "values": {
+              "rangeDefinition": "detectAutomatically",
+              "readRowsUntil": "firstEmptyRow"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -624,
+        240
+      ],
+      "id": "19aee25f-c96f-4233-a006-7ef91b2287c2",
+      "name": "PRODUCT INFO",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Fc8cFWl07IqByUhQ",
+          "name": "Google Sheets account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "agent n8n",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "memory",
+              "fieldValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fieldValues0_Field_Value', ``, 'string') }}"
+            },
+            {
+              "fieldId": "sessionid",
+              "fieldValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fieldValues1_Field_Value', ``, 'string') }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        -352,
+        208
+      ],
+      "id": "ef885631-5489-4cb4-a97d-299ac1ed9b6b",
+      "name": "store_memory",
+      "credentials": {
+        "supabaseApi": {
+          "id": "nPLtzmQ2Cyl3A0Mi",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "agent n8n",
+        "returnAll": true,
+        "filterType": "none"
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        -224,
+        192
+      ],
+      "id": "55d85959-4965-42a2-a613-27e656845547",
+      "name": "get_memory",
+      "credentials": {
+        "supabaseApi": {
+          "id": "nPLtzmQ2Cyl3A0Mi",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "7efddae6-44f5-4857-bf7b-0e796efa4680",
+                    "leftValue": "={{ $json.messages[0].type }}",
+                    "rightValue": "audio",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "voice message"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.messages[0].type }}",
+                    "rightValue": "text",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "f4c1fd7f-2e39-4eca-9838-0e5646ec3365"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "text"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -1440,
+        -192
+      ],
+      "id": "76d7c972-3ec7-4c5a-af6b-aa451daa30ab",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "resource": "media",
+        "operation": "mediaUrlGet",
+        "mediaGetId": "={{ $json.messages[0].audio.id }}"
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        -1248,
+        -304
+      ],
+      "id": "b131a2d9-8d52-4a34-a2f3-f1a25546478c",
+      "name": "Download media",
+      "webhookId": "efd27611-48f0-42d3-8f90-19cd06fadc8b",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "c5FsrYxybiBrjRrl",
+          "name": "WhatsApp account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "AUTHORIZATION",
+              "value": "bearer EAAXF4kQSaKIBPfiKV04GlvAhrvt9YL4wrZCNCvOTZAWV5MnxH77lewQFipqrZBwOZA6yjzBSgzNSTp5Xk6tX2z7ZA5TVy5vyMX9B6S9helO4GcdAS9ZATCrt3B7w5LsH7F7chZBu6rb1uS8Vi5cGpkuFxtcCuPBcjbis5BghHFdTeFwvqQUK82awdxUZA5Xq325b0JHTmlN6xZA83I2oPBb2HnZAHZBlggcfM2ck0Fke7dICtcZD"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1072,
+        -288
+      ],
+      "id": "de6600ab-50d0-46c5-af3f-6c8dae85b4a2",
+      "name": "HTTP Request",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "c5FsrYxybiBrjRrl",
+          "name": "WhatsApp account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-1.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-1.5-flash"
+        },
+        "inputType": "binary",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        -864,
+        -288
+      ],
+      "id": "43f55b5d-f565-498b-aba4-e55577e32208",
+      "name": "Transcribe a recording",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Tv2hLw52ijI9oMvk",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('WhatsApp Trigger').item.json.messages[0].type }}",
+                    "rightValue": "AUDIO",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "dd87d655-4729-481a-a133-04e13b3b97b1"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "VOICE"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "0707c8af-6885-4272-a013-a25a9cfa59d1",
+                    "leftValue": "={{ $('WhatsApp Trigger').item.json.messages[0].type }}",
+                    "rightValue": "text",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "text"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -480,
+        -224
+      ],
+      "id": "42619b34-eb28-4e72-9ad4-86f190027a59",
+      "name": "Switch1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SUPPORT": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PRODUCT INFO": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "store_memory": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_memory": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Download media",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download media": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Transcribe a recording",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe a recording": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Send message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "e9c4a11e-75f2-4117-bf9f-20cc8506da00",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3a5511fe490822ba0f5cedc6939f58e9252f71178ae79f1750e6c88d9dff34b4"
+  },
+  "id": "KyS3FOqH9ANg08Rj",
+  "tags": []
+}
